@@ -8,7 +8,7 @@ import java.net.URL
 import org.json.JSONArray
 import org.json.JSONObject
 
-suspend fun analyze(prompt: String): String = withContext(Dispatchers.IO){
+suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withContext(Dispatchers.IO){
     val conn = URL("https://api.anthropic.com/v1/messages")
         .openConnection() as HttpURLConnection
 
@@ -53,6 +53,7 @@ suspend fun analyze(prompt: String): String = withContext(Dispatchers.IO){
                     if (delta.getString("type") == "text_delta"){
                         val piece = delta.getString("text")
                         answer.append(piece)
+                        onPiece(piece)
                         Log.d("Analyze", "piece=$piece")
                     }
                 }
