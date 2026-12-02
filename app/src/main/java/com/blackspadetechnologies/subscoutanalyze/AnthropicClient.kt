@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 suspend fun analyze(prompt: String): String = withContext(Dispatchers.IO){
     val conn = URL("https://api.anthropic.com/v1/messages")
@@ -16,22 +18,48 @@ suspend fun analyze(prompt: String): String = withContext(Dispatchers.IO){
     conn.setRequestProperty("content-type", "application/json")
     conn.doOutput = true
 
-    val body = """
-        {
-        "model": "claude-haiku-5-5",
-        "max_tokens": 500,
-        "messages": [
-            {"role": "user", "content": "$prompt"}
-            ]
-        }
-     """.trimIndent()
+    val message = JSONObject()
+    message.put("role", "user")
+    message.put("content", prompt)
+
+    val messages = JSONArray()
+    messages.put(message)
+
+    val request = JSONObject()
+    request.put("model", "claude-haiku-5-5")
+    request.put("max_tokens", 1500)
+    request.put("stream", true)
+    request.put("messages", messages)
+
+    val body = request.toString()
 
     conn.getOutputStream().use { it.write(body.toByteArray()) }
 
     val code = conn.responseCode
-    val stream = if (code == 200) conn.inputStream else conn.errorStream
-    val text = stream.bufferedReader().use { it.readText() }
+    if(code != 200){
+        val error = conn.errorStream.bufferedReader().use { it.readText() }
+        Log.d("Analyze", "code=$code error=$error")
+        return@withContext ""
+    }
 
-    Log.d("Analyze", "code=$code body=$text")
-    text
+    val answer = StringBuilder()
+
+    conn.getInputStream().bufferedReader().useLines { lines ->
+        lines.forEach { line ->
+            if (line.startsWith("data: ")){
+                val event = JSONObject(line.removePrefix("data: "))
+                if (event.getString("type") == "content_block_delta"){
+                    val delta = event.getJSONObject("delta")
+                    if (delta.getString("type") == "text_delta"){
+                        val piece = delta.getString("text")
+                        answer.append(piece)
+                        Log.d("Analyze", "piece=$piece")
+                    }
+                }
+            }
+        }
+    }
+
+    Log.d("Analyze", "full=$answer")
+    answer.toString()
 }
