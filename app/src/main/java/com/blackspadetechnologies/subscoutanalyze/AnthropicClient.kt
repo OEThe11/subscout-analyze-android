@@ -8,7 +8,9 @@ import java.net.URL
 import org.json.JSONArray
 import org.json.JSONObject
 
-suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withContext(Dispatchers.IO){
+data class AnalyzeResult(val text: String, val stopReason: String)
+
+suspend fun analyze(prompt: String, onPiece: (String) -> Unit): AnalyzeResult = withContext(Dispatchers.IO){
     val conn = URL("https://api.anthropic.com/v1/messages")
         .openConnection() as HttpURLConnection
 
@@ -27,7 +29,7 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withCon
 
     val request = JSONObject()
     request.put("model", "claude-haiku-5-5")
-    request.put("max_tokens", 1500)
+    request.put("max_tokens", 2000)
     request.put("stream", true)
     request.put("messages", messages)
 
@@ -39,7 +41,7 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withCon
     if(code != 200){
         val error = conn.errorStream.bufferedReader().use { it.readText() }
         Log.d("Analyze", "code=$code error=$error")
-        return@withContext ""
+        return@withContext AnalyzeResult("", "error")
     }
 
     val answer = StringBuilder()
@@ -68,5 +70,5 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withCon
     }
 
     Log.d("Analyze", "full=$answer")
-    answer.toString()
+    AnalyzeResult(answer.toString(), stopReason)
 }

@@ -62,12 +62,12 @@ private fun SubscriptionRow(sub: Subscription) {
             Column {
                 Text(sub.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Last used ${sub.daysSinceLastUsed} days ago",
+                    "Last used ${sub.monthsActive} days ago",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Text(
-                String.format(Locale.US, "$%.2f/mo", sub.monthlyPriceCents / 100.0),
+                String.format(Locale.US, "$%.2f/mo", sub.amountCents / 100.0),
                 style = MaterialTheme.typography.titleMedium,
             )
         }

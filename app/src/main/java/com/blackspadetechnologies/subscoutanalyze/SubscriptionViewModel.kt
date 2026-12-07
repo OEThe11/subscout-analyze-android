@@ -1,5 +1,6 @@
 package com.blackspadetechnologies.subscoutanalyze
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.Flow
@@ -21,18 +22,21 @@ class SubscriptionViewModel : ViewModel() {
        _analysisText.value = ""
        val subs = _subscriptions.value
 
-       val listText = subs.joinToString(separator = "\n") { sub ->
-           "- ${sub.name}: \$${"%.2f".format(sub.monthlyPriceCents / 100.0)}/month"
-       }
-
-       val prompt = buildString {
-           appendLine("say KEEP, CUT, or ASK with one reason")
-           append(listText)
-       }
+        val prompt = buildPrompt(
+            subs,
+            StubSubscriptionSource.monthlyIncomeCents
+        )
 
        viewModelScope.launch {
-           analyze(prompt){piece ->
+           val result = analyze(prompt){piece ->
                _analysisText.value += piece
+           }
+
+           val recs = parseRecommendations(result.text)
+           Log.d("Analyze", "parsed=${recs.size} $recs")
+
+           if (result.stopReason != "end_turn"){
+               _analysisText.value = "\n\nAnalysis failed: ${result.stopReason}"
            }
 
        }
