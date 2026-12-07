@@ -44,6 +44,8 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withCon
 
     val answer = StringBuilder()
 
+    var stopReason = ""
+
     conn.getInputStream().bufferedReader().useLines { lines ->
         lines.forEach { line ->
             if (line.startsWith("data: ")){
@@ -56,6 +58,10 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): String = withCon
                         onPiece(piece)
                         Log.d("Analyze", "piece=$piece")
                     }
+                }
+                else if (event.getString("type") == "message_delta") {
+                   stopReason = event.getJSONObject("delta").getString("stop_reason")
+                    Log.d("Analyze", "stop=$stopReason")
                 }
             }
         }
