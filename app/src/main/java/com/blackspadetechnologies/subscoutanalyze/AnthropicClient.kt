@@ -16,6 +16,8 @@ suspend fun analyze(prompt: String, onPiece: (String) -> Unit): AnalyzeResult = 
     conn.requestMethod = "POST"
     conn.setRequestProperty("content-type", "application/json")
     conn.doOutput = true
+    conn.connectTimeout = 10_000
+    conn.readTimeout = 60_000
 
 
     val request = JSONObject()

@@ -12,7 +12,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,7 +25,9 @@ fun SubscriptionScreen(
     viewModel: SubscriptionViewModel = viewModel(),
 ) {
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
-    val analysisText by viewModel.analysisText.collectAsState()
+    val isAnalyzing by viewModel.isAnalyzing.collectAsStateWithLifecycle()
+    val recommendations by viewModel.recommendations.collectAsStateWithLifecycle()
+    val errorText by viewModel.errorText.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.padding(16.dp)) {
         LazyColumn(
@@ -34,42 +35,53 @@ fun SubscriptionScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(subscriptions, key = { it.name }) { sub ->
-                SubscriptionRow(sub)
+                SubscriptionRow(sub, recommendations[sub.name])
             }
         }
         Button(
             onClick = { viewModel.onAnalyze() },
+            enabled = !isAnalyzing,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
         ) {
-            Text("Analyze")
+            Text(if (isAnalyzing) "Analyzing..." else "Analyze")
         }
 
-        Text(text = analysisText)
+        if (errorText.isNotEmpty()) {
+            Text(text = errorText, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 
 @Composable
-private fun SubscriptionRow(sub: Subscription) {
+private fun SubscriptionRow(sub: Subscription, recommendation: Recommendation?) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text(sub.name, style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column {
+                    Text(sub.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${sub.monthsActive} months · ${sub.cadence}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Text(
-                    "Last used ${sub.monthsActive} days ago",
-                    style = MaterialTheme.typography.bodySmall,
+                    String.format(Locale.US, "$%.2f", sub.amountCents / 100.0),
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
-            Text(
-                String.format(Locale.US, "$%.2f/mo", sub.amountCents / 100.0),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            if (recommendation != null) {
+                Text(
+                    recommendation.decision,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(recommendation.reason, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
