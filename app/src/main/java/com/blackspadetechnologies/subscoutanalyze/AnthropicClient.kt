@@ -5,34 +5,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
-import org.json.JSONArray
 import org.json.JSONObject
 
 data class AnalyzeResult(val text: String, val stopReason: String)
 
 suspend fun analyze(prompt: String, onPiece: (String) -> Unit): AnalyzeResult = withContext(Dispatchers.IO){
-    val conn = URL("https://api.anthropic.com/v1/messages")
+    val conn = URL("https://subscout-proxy.upa-worker.workers.dev/")
         .openConnection() as HttpURLConnection
 
     conn.requestMethod = "POST"
-    conn.setRequestProperty("x-api-key", BuildConfig.ANTHROPIC_API_KEY)
-    conn.setRequestProperty("anthropic-version", "2023-06-01")
     conn.setRequestProperty("content-type", "application/json")
     conn.doOutput = true
 
-    val message = JSONObject()
-    message.put("role", "user")
-    message.put("content", prompt)
-
-    val messages = JSONArray()
-    messages.put(message)
 
     val request = JSONObject()
-    request.put("model", "claude-haiku-5-5")
-    request.put("max_tokens", 2000)
-    request.put("stream", true)
-    request.put("messages", messages)
-
+    request.put("prompt", prompt)
     val body = request.toString()
 
     conn.getOutputStream().use { it.write(body.toByteArray()) }
